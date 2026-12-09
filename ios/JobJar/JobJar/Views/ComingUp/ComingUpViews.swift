@@ -106,6 +106,9 @@ private struct ComingUpRow: View {
     let onOpen: () -> Void
     let onComplete: () -> Void
 
+    /// Overdue but already booked isn't something to worry about, so no red.
+    private var isAlarming: Bool { item.group == .overdue && !item.job.isBooked() }
+
     var body: some View {
         HStack(spacing: 10) {
             Button(action: onComplete) {
@@ -126,11 +129,17 @@ private struct ComingUpRow: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
+                        if let booked = item.job.scheduledDate {
+                            Text("\(item.job.isMissed() ? "Missed" : "Scheduled") \(formatScheduledDateTime(booked))")
+                                .font(.caption)
+                                .foregroundStyle(Color.accentColor)
+                                .lineLimit(1)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(formatDueStatus(item.job))
                         .font(.caption)
-                        .foregroundStyle(item.group == .overdue ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(isAlarming ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
                 }
                 .contentShape(Rectangle())
             }

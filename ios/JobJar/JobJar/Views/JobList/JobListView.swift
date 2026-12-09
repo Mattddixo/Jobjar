@@ -280,14 +280,11 @@ private struct JobRow: View {
                 } else if job.isPending() {
                     Button(action: onToggleInProgress) { Label("Start", systemImage: "play.fill") }
                 }
-                // Repeating jobs can't be scheduled.
-                if job.recurrenceDays == nil {
-                    // A missed booking offers Schedule again.
-                    if job.isBooked() {
-                        Button(action: onUnschedule) { Label("Unschedule", systemImage: "calendar.badge.minus") }
-                    } else {
-                        Button(action: onSchedule) { Label("Schedule", systemImage: "calendar.badge.plus") }
-                    }
+                // A missed booking offers Schedule again. Repeating jobs book their current round.
+                if job.isBooked() {
+                    Button(action: onUnschedule) { Label("Unschedule", systemImage: "calendar.badge.minus") }
+                } else {
+                    Button(action: onSchedule) { Label("Schedule", systemImage: "calendar.badge.plus") }
                 }
                 Button(role: .destructive, action: onDelete) { Label("Delete", systemImage: "trash") }
             } label: {

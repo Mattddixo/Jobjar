@@ -304,14 +304,11 @@ private struct BatchJobCard: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Palette.honey)
                 .foregroundStyle(Palette.onHoney)
-                // No scheduling for repeating jobs.
-                if job.recurrenceDays == nil {
-                    Button(action: onSchedule) {
-                        Text("Schedule").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(Palette.honey)
+                Button(action: onSchedule) {
+                    Text("Schedule").frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.bordered)
+                .tint(Palette.honey)
             }
             .font(.subheadline.weight(.medium))
             .padding(.top, 4)

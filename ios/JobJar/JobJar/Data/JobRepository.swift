@@ -291,7 +291,7 @@ struct JobRepository {
     /// Saves the form onto `job`.
     ///
     /// - Jobs with subtasks can't repeat.
-    /// - Turning repeat on clears done and any booking.
+    /// - Turning repeat on clears done. A booking stays, as the booking for the first round.
     /// - Changing the kind of repeat (set days or after finishing, the days or the date) restarts
     ///   the cycle. Changing just the number or the lead window doesn't. Picking when it starts
     ///   (`firstDue`) sets the next due date.
@@ -316,8 +316,8 @@ struct JobRepository {
         }
 
         if rule != nil {
+            // A booking stays, as the booking for the first round.
             job.isDone = false
-            clearSchedule(job)
         }
         job.title = edit.title.trimmingCharacters(in: .whitespacesAndNewlines)
         job.notes = edit.notes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -457,9 +457,11 @@ struct JobRepository {
         return snapshot
     }
 
-    /// Next cycle: bump the count, set the next due date, clear in-progress and the checklist
-    /// ticks. Returns the history entry's id.
+    /// Next cycle: bump the count, set the next due date, clear in-progress, the checklist ticks
+    /// and this round's booking (an upcoming calendar event goes too, a past one stays as a
+    /// record). Returns the history entry's id.
     private func cycle(_ job: Job, now: Date) -> UUID {
+        clearSchedule(job)
         if let rule = job.repeatRule {
             job.nextDueAt = rule.nextDue(previousDue: job.nextDueAt, completedAt: now)
         }
@@ -511,7 +513,8 @@ struct JobRepository {
     }
 
     /// Books a job and writes a calendar event for it. Booked jobs stay out of the jar and aren't
-    /// in progress. Repeating jobs can't be booked. Returns whether a calendar event was written;
+    /// in progress. A repeating job's booking is for its current round, due yet or not, and
+    /// finishing that round clears it (see cycle). Returns whether a calendar event was written;
     /// the booking is saved either way.
     ///
     /// Rescheduling writes a fresh event and removes the old one, same as Android (where moving an
@@ -519,7 +522,6 @@ struct JobRepository {
     /// A missed booking's past event stays as a record (see removeUpcomingEvent).
     @discardableResult
     func scheduleJob(_ job: Job, at start: Date) -> Bool {
-        guard job.recurrenceDays == nil else { return false }
         let eventId = calendar.insertEvent(for: job, start: start, end: end(of: job, startingAt: start))
         if let previous = job.calendarEventId, previous != eventId {
             removeUpcomingEvent(job)

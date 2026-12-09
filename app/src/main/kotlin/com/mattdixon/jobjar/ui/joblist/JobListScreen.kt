@@ -674,21 +674,19 @@ private fun JobRow(
                             onClick = { menuExpanded = false; onToggleInProgress() }
                         )
                     }
-                    // Repeating jobs can't be scheduled. A missed booking offers Schedule again.
-                    if (job.recurrenceDays == null) {
-                        if (job.isBooked()) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_unschedule)) },
-                                leadingIcon = { Icon(Icons.Filled.EventBusy, contentDescription = null) },
-                                onClick = { menuExpanded = false; onUnschedule() }
-                            )
-                        } else {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_schedule)) },
-                                leadingIcon = { Icon(Icons.Filled.Event, contentDescription = null) },
-                                onClick = { menuExpanded = false; onScheduleRequest() }
-                            )
-                        }
+                    // A missed booking offers Schedule again. Repeating jobs book their current round.
+                    if (job.isBooked()) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_unschedule)) },
+                            leadingIcon = { Icon(Icons.Filled.EventBusy, contentDescription = null) },
+                            onClick = { menuExpanded = false; onUnschedule() }
+                        )
+                    } else {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_schedule)) },
+                            leadingIcon = { Icon(Icons.Filled.Event, contentDescription = null) },
+                            onClick = { menuExpanded = false; onScheduleRequest() }
+                        )
                     }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_delete)) },

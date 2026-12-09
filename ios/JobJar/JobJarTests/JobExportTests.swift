@@ -24,7 +24,8 @@ final class JobExportTests: XCTestCase {
         )
         let bins = Job(
             title: "Bins", estimatedMinutes: 5, createdAt: Date(timeIntervalSince1970: 14), recurrenceDays: 7,
-            repeatWeekdays: weekdaysMask, nextDueAt: Date(timeIntervalSince1970: 50), completionCount: 3
+            repeatWeekdays: weekdaysMask, nextDueAt: Date(timeIntervalSince1970: 50), completionCount: 3,
+            scheduledDate: Date(timeIntervalSince1970: 70)
         )
 
         let data = try JobExport.encode([bins, haul, garage, paint, sweep])
@@ -47,6 +48,7 @@ final class JobExportTests: XCTestCase {
         XCTAssertEqual(binsFields.rule, RepeatRule(interval: 1, unit: .week, weekdays: weekdaysMask, anchor: .schedule))
         XCTAssertEqual(byTitle["Bins"]?.nextDueAt, Date(timeIntervalSince1970: 50))
         XCTAssertEqual(byTitle["Bins"]?.completionCount, 3)
+        XCTAssertEqual(byTitle["Bins"]?.scheduledDate, Date(timeIntervalSince1970: 70), "a repeating job keeps its round's booking")
     }
 
     func testRepeatRulesRoundTrip() throws {

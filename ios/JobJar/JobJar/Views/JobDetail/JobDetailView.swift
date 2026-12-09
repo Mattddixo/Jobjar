@@ -168,31 +168,18 @@ struct JobDetailView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                // Nothing to start on a done job or a resting repeating one.
-                if job.isPending() {
+                // Nothing to start on a done job or a resting repeating one. A resting repeating
+                // job can still be booked for its next round (an appointment made weeks ahead).
+                if job.isPending() || job.recurrenceDays != nil {
                     HStack(spacing: 10) {
-                        Button { repository.toggleInProgress(job) } label: {
-                            Label(job.isInProgress ? "Put back in jar" : "Start", systemImage: job.isInProgress ? "arrow.uturn.backward" : "play.fill")
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
-                        }
-                        // Repeating jobs can't be scheduled, so Start gets the full width.
-                        if job.recurrenceDays == nil {
-                            Button {
-                                if job.isBooked() {
-                                    repository.unscheduleJob(job)
-                                } else {
-                                    jobToSchedule = job
-                                }
-                            } label: {
-                                Label(
-                                    job.isBooked() ? "Unschedule" : "Schedule",
-                                    systemImage: job.isBooked() ? "calendar.badge.minus" : "calendar.badge.plus"
-                                )
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
+                        if job.isPending() {
+                            Button { repository.toggleInProgress(job) } label: {
+                                Label(job.isInProgress ? "Put back in jar" : "Start", systemImage: job.isInProgress ? "arrow.uturn.backward" : "play.fill")
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 6)
                             }
                         }
+                        scheduleButton(for: job)
                     }
                     .buttonStyle(.bordered)
                 }
@@ -238,6 +225,21 @@ struct JobDetailView: View {
         guard !subtaskCosts.isEmpty else { return "Cost \(formatCost(total))" }
         guard let own = job.costCents else { return "Total cost \(formatCost(total)) from subtasks" }
         return "Total cost \(formatCost(total)) · \(formatCost(own)) for this job, \(formatCost(subtaskCosts.reduce(0, +))) from subtasks"
+    }
+
+    private func scheduleButton(for job: Job) -> some View {
+        let booked = job.isBooked()
+        return Button {
+            if booked {
+                repository.unscheduleJob(job)
+            } else {
+                jobToSchedule = job
+            }
+        } label: {
+            Label(booked ? "Unschedule" : "Schedule", systemImage: booked ? "calendar.badge.minus" : "calendar.badge.plus")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+        }
     }
 
     private func buttonLabel(for job: Job) -> String {

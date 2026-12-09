@@ -43,9 +43,11 @@ due again. Repeating jobs can't have subtasks, because the two schedules never l
 overdue, due today and due in the next week, two weeks or month. Tap it for the first few, tick
 them off there, or open the full list.
 
-**Scheduling.** Any non-repeating job can be booked for a date and time. It's added to the
+**Scheduling.** Any job can be booked for a date and time. It's added to the
 phone's calendar (and from there to Google Calendar if that's synced), and stays out of the
-jar until you start or finish it.
+jar until you start or finish it. A repeating job's booking is for its current round only. You
+can book it before it's due, and it won't come out of the jar or show up in the reminder while
+it's booked. Ticking it off clears the booking, so the next round starts unbooked.
 
 **Drawing.** Each draw gives the jar a quick shake and the cards fade in. Draw again swaps them
 in place, easing to the new size instead of jumping. With Reduce Motion (iPhone) or Remove

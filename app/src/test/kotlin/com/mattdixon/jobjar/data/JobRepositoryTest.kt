@@ -317,13 +317,60 @@ class JobRepositoryTest {
     }
 
     @Test
-    fun turningRepeatOnClearsScheduleAndCalendarEvent() = runTest {
+    fun turningRepeatOnKeepsTheBookingForTheFirstRound() = runTest {
         val job = add("Dentist")
         repo.scheduleJob(job, now + 3_600_000)
+        repo.updateJob(dao.row(job).copy(recurrenceDays = 180))
+        assertEquals(now + 3_600_000, dao.row(job).scheduledDate)
         assertEquals(1, calendar.events.size)
-        repo.updateJob(dao.row(job).copy(recurrenceDays = 30))
+    }
+
+    // --- Booking one round of a repeating job ---
+
+    @Test
+    fun aBookedRoundStaysOutOfTheJarAndFinishingItClearsTheBooking() = runTest {
+        val nails = add("Dog nail trim", recurrenceDays = 42)
+        assertTrue("due now", dao.row(nails).isPending(now, zone))
+        assertTrue(repo.scheduleJob(nails, now + 2 * 3_600_000))
+        assertTrue(dao.row(nails).isBooked(now))
+        assertFalse(dao.row(nails).isAvailableToDraw(now, zone))
+        assertNull(repo.drawJob(120, emptySet(), emptyList()))
+
+        now += 3 * 3_600_000 // the appointment's been and gone, not ticked off yet
+        val snapshot = repo.toggleDone(nails)!!
+        val row = dao.row(nails)
+        assertNull("the next round starts unbooked", row.scheduledDate)
+        assertNull(row.calendarEventId)
+        assertEquals(1, row.completionCount)
+        assertEquals("the past event stays as a record", 1, calendar.events.size)
+
+        repo.undo(snapshot)
+        assertEquals("undo brings the booking back", 0, dao.row(nails).completionCount)
+        assertNotNull(dao.row(nails).scheduledDate)
+    }
+
+    @Test
+    fun aRoundCanBeBookedBeforeItsDueAndTickingItOffEarlyDropsTheUpcomingEvent() = runTest {
+        val job = addRule("Car registration", rego.copy(leadDays = 0))
+        assertFalse("not due until the 20th", dao.row(job).isPending(now, zone))
+        val booked = now + 5 * 24 * 3_600_000L
+        assertTrue(repo.scheduleJob(job, booked))
+        assertTrue(dao.row(job).isBooked(now))
+        assertFalse(dao.row(job).isMissed(now))
+
+        assertNotNull(repo.completeCycle(job))
         assertNull(dao.row(job).scheduledDate)
-        assertTrue(calendar.events.isEmpty())
+        assertTrue("an upcoming event goes with the booking", calendar.events.isEmpty())
+        assertEquals(java.time.LocalDate.of(2027, 3, 20), dueDate(job))
+    }
+
+    @Test
+    fun wakingARestingRoundKeepsItsBooking() = runTest {
+        val job = addRule("Car registration", rego.copy(leadDays = 0))
+        repo.scheduleJob(job, now + 3_600_000)
+        repo.toggleDone(job) // resting, so this makes it due now rather than finishing it
+        assertEquals(0, dao.row(job).completionCount)
+        assertEquals(now + 3_600_000, dao.row(job).scheduledDate)
     }
 
     // --- Scheduling and the calendar ---

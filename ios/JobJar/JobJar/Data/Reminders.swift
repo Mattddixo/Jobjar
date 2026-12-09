@@ -20,7 +20,8 @@ struct PlannedReminder: Equatable {
 /// The due reminders for the next `days` days, one notification per day with something in it, at
 /// the reminder time. Same rules as Android's daily reminder: repeating jobs due that day, ones
 /// whose "show it early" window starts that day, and (in the first one) anything overdue. Jobs
-/// that are simply due now with no date aren't mentioned.
+/// that are simply due now with no date aren't mentioned, and a booked job isn't mentioned until
+/// its booked slot is over.
 func planDueReminders(
     jobs: [Job], now: Date = .now, minutes: Int, days: Int = 30, calendar: Calendar = .current
 ) -> [PlannedReminder] {
@@ -36,15 +37,20 @@ func planDueReminders(
     for job in jobs where job.parentId == nil && job.recurrenceDays != nil {
         guard let due = job.nextDueAt else { continue }
         let dueDay = calendar.startOfDay(for: due)
+        let bookedUntil: Date? = job.isBooked(now: now) ? job.bookingEnd : nil
+        func add(on day: Date) {
+            if let bookedUntil, reminderTime(on: day) < bookedUntil { return }
+            byDay[day, default: []].append((job.title, dueDay))
+        }
         if dueDay < firstDay {
-            byDay[firstDay, default: []].append((job.title, dueDay))
+            add(on: firstDay)
         } else if dueDay <= lastDay {
-            byDay[dueDay, default: []].append((job.title, dueDay))
+            add(on: dueDay)
         }
         let lead = job.repeatRule?.leadDays ?? 0
         if lead > 0, let windowDay = calendar.date(byAdding: .day, value: -lead, to: dueDay),
            windowDay >= firstDay, windowDay <= lastDay {
-            byDay[windowDay, default: []].append((job.title, dueDay))
+            add(on: windowDay)
         }
     }
 
