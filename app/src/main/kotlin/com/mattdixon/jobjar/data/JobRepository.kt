@@ -111,7 +111,7 @@ class JobRepository(
      * state is left alone.
      *
      * - Jobs with subtasks can't repeat.
-     * - Turning repeat on clears done and any booking.
+     * - Turning repeat on clears done. A booking stays, as the booking for the first round.
      * - Changing the kind of repeat (set days or after finishing, the days or the date) restarts
      *   the cycle. Changing just the number or the lead window doesn't. Picking when it starts
      *   ([firstDue]) sets the next due date.
@@ -138,13 +138,7 @@ class JobRepository(
             nextDueAt = nextDueAt,
             dependsOnSubtaskId = if (fresh.parentId != null) edited.dependsOnSubtaskId?.takeIf { it != fresh.id } else null
         )
-        if (rule != null) {
-            merged = merged.copy(isDone = false)
-            if (merged.scheduledDate != null) {
-                removeUpcomingEvent(fresh, sync)
-                merged = merged.copy(scheduledDate = null, calendarEventId = null)
-            }
-        }
+        if (rule != null) merged = merged.copy(isDone = false)
         dao.update(merged)
         if (merged.parentId != null) growParentToFitSubtasks(merged.parentId)
 
@@ -230,7 +224,7 @@ class JobRepository(
         val logged = mutableListOf<Long>()
         when {
             job.recurrenceDays != null ->
-                if (job.isPending(now, zone())) logged += cycleRepeatingJob(job, now) else dao.setNextDueAt(job.id, null)
+                if (job.isPending(now, zone())) logged += cycleRepeatingJob(job, now, sync) else dao.setNextDueAt(job.id, null)
             job.isDone -> {
                 markNotDone(job)
                 if (job.parentId != null) {
@@ -263,10 +257,10 @@ class JobRepository(
      * Finishes a repeating job's current cycle even if it isn't due yet (ticking it on Coming up).
      * Null if it's gone or doesn't repeat.
      */
-    suspend fun completeCycle(jobId: Long): UndoSnapshot? = transactions.run {
-        val job = dao.getJob(jobId)?.takeIf { it.recurrenceDays != null } ?: return@run null
+    suspend fun completeCycle(jobId: Long): UndoSnapshot? = writeThenSync { sync ->
+        val job = dao.getJob(jobId)?.takeIf { it.recurrenceDays != null } ?: return@writeThenSync null
         val before = UndoSnapshot(familyOf(job))
-        before.copy(completionIds = listOf(cycleRepeatingJob(job, clock())))
+        before.copy(completionIds = listOf(cycleRepeatingJob(job, clock(), sync)))
     }
 
     private suspend fun clearSchedule(job: Job, sync: CalendarSync) {
@@ -344,11 +338,13 @@ class JobRepository(
         if (firstDue != null) rule.firstDueFrom(firstDue, zone()) else rule.initialDue(clock(), zone())
 
     /**
-     * Next cycle: bump the count, set the next due date, clear in-progress and the checklist ticks.
+     * Next cycle: bump the count, set the next due date, clear in-progress, the checklist ticks and
+     * this round's booking (an upcoming calendar event goes too, a past one stays as a record).
      * Returns the history entry's id.
      */
-    private suspend fun cycleRepeatingJob(job: Job, now: Long): Long {
+    private suspend fun cycleRepeatingJob(job: Job, now: Long, sync: CalendarSync): Long {
         val nextDue = job.repeatRule(zone())!!.nextDue(job.nextDueAt, now, zone())
+        clearSchedule(job, sync)
         dao.cycleRepeating(job.id, completedAt = now, nextDueAt = nextDue)
         if (job.checklist.any { it.checked }) {
             dao.setChecklist(job.id, job.checklist.map { it.copy(checked = false) })
@@ -409,7 +405,8 @@ class JobRepository(
 
     /**
      * Books a job and writes a calendar event for it. Booked jobs stay out of the jar and aren't
-     * in progress. Repeating jobs can't be booked.
+     * in progress. A repeating job's booking is for its current round, due yet or not, and
+     * finishing that round clears it (see [cycleRepeatingJob]).
      *
      * Rescheduling writes a fresh event and removes the old one rather than moving it: if the old
      * one was deleted in the calendar app and that hasn't synced to the phone yet, moving it would
@@ -420,7 +417,6 @@ class JobRepository(
      */
     suspend fun scheduleJob(jobId: Long, dateTimeMillis: Long): Boolean {
         val job = dao.getJob(jobId) ?: return false
-        if (job.recurrenceDays != null) return false
         val end = dateTimeMillis + job.estimatedMinutes * MINUTE_MILLIS
         val eventId = calendar.insertEvent(job, dateTimeMillis, end)
         val previous = job.calendarEventId

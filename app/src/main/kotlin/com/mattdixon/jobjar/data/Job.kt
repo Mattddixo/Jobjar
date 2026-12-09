@@ -59,7 +59,8 @@ data class Job(
     val dependsOnSubtaskId: Long? = null,
     /**
      * When the job is booked for. Booked jobs stay out of the jar. Starting or finishing the job
-     * clears it. Never set on repeating jobs.
+     * clears it. On a repeating job it's the booking for the current round only, so finishing the
+     * round clears it and the next round starts unbooked.
      */
     val scheduledDate: Long? = null,
     /** Calendar event for [scheduledDate], if one was written (permission can be off). */

@@ -707,35 +707,7 @@ private fun BatchJobCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            // No scheduling for repeating jobs.
-            if (job.recurrenceDays == null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Button(
-                        onClick = onStart,
-                        enabled = !isBusy,
-                        shape = AppShapes.control,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(34.dp)
-                    ) {
-                        Text(stringResource(R.string.action_start), style = MaterialTheme.typography.labelMedium)
-                    }
-                    OutlinedButton(
-                        onClick = onScheduleRequest,
-                        enabled = !isBusy,
-                        shape = AppShapes.control,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(34.dp)
-                    ) {
-                        Text(stringResource(R.string.action_schedule), style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-            } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Button(
                     onClick = onStart,
                     enabled = !isBusy,
@@ -745,10 +717,20 @@ private fun BatchJobCard(
                         contentColor = MaterialTheme.colorScheme.onTertiary
                     ),
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .height(34.dp)
                 ) {
                     Text(stringResource(R.string.action_start), style = MaterialTheme.typography.labelMedium)
+                }
+                OutlinedButton(
+                    onClick = onScheduleRequest,
+                    enabled = !isBusy,
+                    shape = AppShapes.control,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp)
+                ) {
+                    Text(stringResource(R.string.action_schedule), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

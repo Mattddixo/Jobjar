@@ -425,13 +425,12 @@ final class JobRepositoryTests: XCTestCase {
         XCTAssertEqual(share, expected, accuracy: 0.07)
     }
 
-    func testTurningRepeatOnClearsScheduleAndCalendarEvent() {
+    func testTurningRepeatOnKeepsTheBookingForTheFirstRound() {
         let target = add("Mow")
         repository.scheduleJob(target, at: clock + 3600)
         repository.updateJob(target, with: edit("Mow", repeatDays: 14), allJobs: all)
-        XCTAssertNil(target.scheduledDate)
-        XCTAssertNil(target.calendarEventId)
-        XCTAssertTrue(calendar.events.isEmpty)
+        XCTAssertEqual(target.scheduledDate, clock + 3600)
+        XCTAssertEqual(calendar.events.count, 1)
     }
 
     // MARK: Scheduling
@@ -505,10 +504,50 @@ final class JobRepositoryTests: XCTestCase {
         XCTAssertNil(target.calendarEventId)
     }
 
-    func testRepeatingJobsCantBeScheduled() {
-        let bins = add("Bins", repeatDays: 7)
-        XCTAssertFalse(repository.scheduleJob(bins, at: clock + 3600))
-        XCTAssertNil(bins.scheduledDate)
+    // MARK: Booking one round of a repeating job
+
+    func testABookedRoundStaysOutOfTheJarAndFinishingItClearsTheBooking() {
+        let nails = add("Dog nail trim", repeatDays: 42)
+        XCTAssertTrue(nails.isPending(now: clock), "due now")
+        XCTAssertTrue(repository.scheduleJob(nails, at: clock + 2 * 3600))
+        XCTAssertTrue(nails.isBooked(now: clock))
+        XCTAssertFalse(nails.isAvailableToDraw(now: clock))
+        XCTAssertNil(repository.drawJob(allJobs: all, maxMinutes: 120, categories: [], excludeIds: [], longOnly: false))
+
+        clock += 3 * 3600 // the appointment's been and gone, not ticked off yet
+        let snapshot = repository.toggleDone(nails, allJobs: all)
+        XCTAssertNil(nails.scheduledDate, "the next round starts unbooked")
+        XCTAssertNil(nails.calendarEventId)
+        XCTAssertEqual(nails.completionCount, 1)
+        XCTAssertEqual(calendar.events.count, 1, "the past event stays as a record")
+
+        repository.undo(snapshot)
+        XCTAssertEqual(nails.completionCount, 0)
+        XCTAssertNotNil(nails.scheduledDate, "undo brings the booking back")
+    }
+
+    func testARoundCanBeBookedBeforeItsDueAndTickingItOffEarlyDropsTheUpcomingEvent() {
+        var rule = rego
+        rule.leadDays = 0
+        let job = addRule("Car registration", rule)
+        XCTAssertFalse(job.isPending(now: clock))
+        XCTAssertTrue(repository.scheduleJob(job, at: clock + 5 * 24 * 3600))
+        XCTAssertTrue(job.isBooked(now: clock))
+        XCTAssertFalse(job.isMissed(now: clock))
+
+        XCTAssertNotNil(repository.completeCycle(job))
+        XCTAssertNil(job.scheduledDate)
+        XCTAssertTrue(calendar.events.isEmpty, "an upcoming event goes with the booking")
+    }
+
+    func testWakingARestingRoundKeepsItsBooking() {
+        var rule = rego
+        rule.leadDays = 0
+        let job = addRule("Car registration", rule)
+        repository.scheduleJob(job, at: clock + 3600)
+        repository.toggleDone(job, allJobs: all) // resting, so this makes it due now
+        XCTAssertEqual(job.completionCount, 0)
+        XCTAssertEqual(job.scheduledDate, clock + 3600)
     }
 
     // MARK: Missed bookings

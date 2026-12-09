@@ -32,6 +32,17 @@ class ReminderTest {
     }
 
     @Test
+    fun leavesOutJobsThatAreAlreadyBooked() {
+        val jobs = listOf(
+            repeating("Dog nails", at(2026, 10, 30)).copy(scheduledDate = at(2026, 11, 4, 15)),
+            repeating("Filter", at(2026, 10, 30))
+        )
+        assertEquals(listOf(DueReminder("Filter", -3)), dueReminders(jobs, now, zone))
+        // Once the slot has passed without it being ticked off, it's mentioned again.
+        assertEquals(2, dueReminders(jobs, at(2026, 11, 5), zone).size)
+    }
+
+    @Test
     fun nextReminderIsTodayIfStillAheadElseTomorrow() {
         assertEquals(at(2026, 11, 2, 18, 30), nextReminderAt(now, 18 * 60 + 30, zone))
         assertEquals(at(2026, 11, 3, 8), nextReminderAt(now, 8 * 60, zone))

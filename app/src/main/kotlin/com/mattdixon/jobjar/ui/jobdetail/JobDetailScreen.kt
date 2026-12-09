@@ -326,48 +326,37 @@ fun JobDetailScreen(
                     }
                 )
 
+                // A repeating job can be booked for its next round even while it's resting (a vet
+                // appointment made weeks ahead). Finishing the round clears the booking.
+                val bookButton: @Composable (Modifier) -> Unit = { modifier ->
+                    OutlinedButton(
+                        onClick = {
+                            if (currentJob.isBooked()) {
+                                scope.launch { repository.unscheduleJob(currentJob.id) }
+                            } else {
+                                showSchedulePicker = true
+                            }
+                        },
+                        shape = AppShapes.control,
+                        modifier = modifier
+                    ) {
+                        Icon(
+                            if (currentJob.isBooked()) Icons.Filled.EventBusy else Icons.Filled.Event,
+                            contentDescription = null
+                        )
+                        Text(stringResource(if (currentJob.isBooked()) R.string.action_unschedule else R.string.action_schedule))
+                    }
+                }
                 // Nothing to start on a done job or a resting repeating one.
                 if (currentJob.isPending()) {
-                    // Repeating jobs can't be scheduled, so Start gets the full width.
-                    if (currentJob.recurrenceDays == null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
-                        ) {
-                            OutlinedButton(
-                                onClick = { scope.launch { repository.toggleInProgress(currentJob.id) } },
-                                shape = AppShapes.control,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    if (currentJob.isInProgress) Icons.Filled.Undo else Icons.Filled.PlayArrow,
-                                    contentDescription = null
-                                )
-                                Text(stringResource(if (currentJob.isInProgress) R.string.action_move_to_jar else R.string.action_start))
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    if (currentJob.isBooked()) {
-                                        scope.launch { repository.unscheduleJob(currentJob.id) }
-                                    } else {
-                                        showSchedulePicker = true
-                                    }
-                                },
-                                shape = AppShapes.control,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    if (currentJob.isBooked()) Icons.Filled.EventBusy else Icons.Filled.Event,
-                                    contentDescription = null
-                                )
-                                Text(stringResource(if (currentJob.isBooked()) R.string.action_unschedule else R.string.action_schedule))
-                            }
-                        }
-                    } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                    ) {
                         OutlinedButton(
                             onClick = { scope.launch { repository.toggleInProgress(currentJob.id) } },
                             shape = AppShapes.control,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(
                                 if (currentJob.isInProgress) Icons.Filled.Undo else Icons.Filled.PlayArrow,
@@ -375,7 +364,10 @@ fun JobDetailScreen(
                             )
                             Text(stringResource(if (currentJob.isInProgress) R.string.action_move_to_jar else R.string.action_start))
                         }
+                        bookButton(Modifier.weight(1f))
                     }
+                } else if (currentJob.recurrenceDays != null) {
+                    bookButton(Modifier.fillMaxWidth())
                 }
 
                 Button(

@@ -39,6 +39,17 @@ final class RemindersTests: XCTestCase {
         XCTAssertEqual(planned[1].title, "Rego · Due today")
     }
 
+    func testABookedJobIsLeftOutUntilItsSlotIsOver() {
+        let now = at(2026, 11, 2, 8)
+        let nails = repeating("Dog nails", due: at(2026, 10, 30))
+        nails.scheduledDate = at(2026, 11, 4, 15)
+        let planned = planDueReminders(jobs: [nails, repeating("Filter", due: at(2026, 10, 30))], now: now, minutes: 9 * 60, calendar: calendar)
+        XCTAssertEqual(planned.map(\.title), ["Filter · Overdue 3 days"])
+        // Not ticked off after the appointment: it's mentioned again from the next morning.
+        let later = planDueReminders(jobs: [nails], now: at(2026, 11, 4, 16), minutes: 9 * 60, calendar: calendar)
+        XCTAssertEqual(later.first?.date, at(2026, 11, 5, 9))
+    }
+
     func testAfterTodaysTimeItStartsTomorrow() {
         let planned = planDueReminders(jobs: [repeating("Bins", due: at(2026, 11, 2))], now: at(2026, 11, 2, 10), minutes: 9 * 60, calendar: calendar)
         XCTAssertEqual(planned.map(\.date), [at(2026, 11, 3, 9)])

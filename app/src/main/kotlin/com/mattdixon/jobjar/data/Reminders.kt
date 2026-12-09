@@ -16,11 +16,11 @@ data class DueReminder(
  * What today's due reminder mentions: repeating jobs that are overdue or due today, and ones
  * whose "show it early" window starts today (so "Car registration is due Fri" arrives as it
  * goes back in the jar). Jobs that are simply due now with no date (after finishing, never
- * done) aren't mentioned every day. Most urgent first.
+ * done) aren't mentioned every day, and neither are ones already booked. Most urgent first.
  */
 fun dueReminders(jobs: List<Job>, now: Long, zone: ZoneId): List<DueReminder> {
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    return jobs.filter { it.parentId == null && it.recurrenceDays != null }
+    return jobs.filter { it.parentId == null && it.recurrenceDays != null && !it.isBooked(now) }
         .mapNotNull { job ->
             val due = job.nextDueAt ?: return@mapNotNull null
             val days = job.daysUntilDue(now, zone) ?: return@mapNotNull null

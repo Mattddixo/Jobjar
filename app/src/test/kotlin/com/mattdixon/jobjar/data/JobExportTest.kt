@@ -15,7 +15,8 @@ class JobExportTest {
         Job(id = 3, title = "Haul", estimatedMinutes = 45, parentId = 1, dependsOnSubtaskId = 2, scheduledDate = 99, calendarEventId = 7, createdAt = 12),
         Job(
             id = 4, title = "Bins", estimatedMinutes = 5, recurrenceDays = 1, repeatWeekdays = WEEKDAYS_MASK,
-            repeatUnit = RepeatUnit.WEEK, repeatAnchor = RepeatAnchor.SCHEDULE, nextDueAt = 50, completionCount = 3, createdAt = 13
+            repeatUnit = RepeatUnit.WEEK, repeatAnchor = RepeatAnchor.SCHEDULE, nextDueAt = 50, completionCount = 3, createdAt = 13,
+            scheduledDate = 70, calendarEventId = 8
         ),
         Job(
             id = 5, title = "Car registration", estimatedMinutes = 20, recurrenceDays = 1, repeatUnit = RepeatUnit.YEAR,

@@ -190,7 +190,7 @@ enum JobExport {
                 nextDueAt: repeats ? entry.nextDueAt.map(date) : nil,
                 completionCount: entry.completionCount ?? 0,
                 dependsOnSubtaskId: validDependency ? entry.dependsOnSubtaskId.flatMap { uuids[$0] } : nil,
-                scheduledDate: repeats || isDone ? nil : entry.scheduledDate.map(date),
+                scheduledDate: isDone ? nil : entry.scheduledDate.map(date),
                 costCents: entry.costCents.flatMap { $0 >= 0 && $0 <= Int64(Int32.max) * 100 ? Int($0) : nil },
                 checklist: cleanChecklist(entry.checklist ?? []),
                 repeatUnit: fields.repeatUnit,

@@ -61,6 +61,8 @@ import com.mattdixon.jobjar.data.Job
 import com.mattdixon.jobjar.data.JobRepository
 import com.mattdixon.jobjar.data.comingUp
 import com.mattdixon.jobjar.data.counts
+import com.mattdixon.jobjar.data.isBooked
+import com.mattdixon.jobjar.data.isMissed
 import com.mattdixon.jobjar.ui.LocalUndoController
 import com.mattdixon.jobjar.ui.UndoEvent
 import com.mattdixon.jobjar.ui.UndoKind
@@ -74,6 +76,7 @@ import com.mattdixon.jobjar.ui.theme.Spacing
 import com.mattdixon.jobjar.ui.theme.appCardBorder
 import com.mattdixon.jobjar.ui.theme.appCardColors
 import com.mattdixon.jobjar.ui.theme.appTopBarColors
+import com.mattdixon.jobjar.util.formatScheduledDateTime
 
 /** Rows shown when the card is opened; the rest are on the See all page. */
 private const val CARD_ROWS = 5
@@ -244,12 +247,26 @@ private fun ComingUpRow(item: ComingUpItem, showRule: Boolean, onOpen: () -> Uni
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                item.job.scheduledDate?.let { booked ->
+                    Text(
+                        stringResource(
+                            if (item.job.isMissed()) R.string.badge_missed else R.string.badge_scheduled,
+                            formatScheduledDateTime(booked)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(Spacing.md))
+            // Overdue but already booked isn't something to worry about, so no red.
+            val alarming = item.group == ComingUpGroup.OVERDUE && !item.job.isBooked()
             Text(
                 dueStatusLabel(item.job),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (item.group == ComingUpGroup.OVERDUE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (alarming) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

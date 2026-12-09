@@ -69,7 +69,8 @@ final class Job: Identifiable {
     var completionCount: Int = 0
     /// Subtasks only: a sibling that has to be done first.
     var dependsOnSubtaskId: UUID?
-    /// When the job is booked for. Booked jobs stay out of the jar. Never set on repeating jobs.
+    /// When the job is booked for. Booked jobs stay out of the jar. On a repeating job it's the
+    /// booking for the current round only: finishing the round clears it.
     var scheduledDate: Date?
     /// The calendar event for `scheduledDate`, if one was written (EventKit's identifier).
     var calendarEventId: String?
