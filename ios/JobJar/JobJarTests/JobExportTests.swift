@@ -109,7 +109,7 @@ final class JobExportTests: XCTestCase {
         """
         let byTitle = Dictionary(uniqueKeysWithValues: try decode(json).get().map { ($0.title, $0) })
         XCTAssertEqual(byTitle["Chore"]?.isDone, false, "repeating jobs never persist done")
-        XCTAssertNil(byTitle["Chore"]?.scheduledDate, "repeating jobs can't be booked")
+        XCTAssertEqual(byTitle["Chore"]?.scheduledDate, Date(timeIntervalSince1970: 0.005), "a repeating job keeps its round's booking")
         XCTAssertNil(byTitle["Sub of repeating"]?.parentId, "repeating jobs can't have subtasks")
         XCTAssertNil(byTitle["Orphan"]?.parentId)
         XCTAssertNil(byTitle["Orphan"]?.dependsOnSubtaskId, "dependencies only on siblings")
